@@ -1,9 +1,8 @@
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  // publicDir: root '.' ensures the assets/ folder is copied into dist/
-  // so paths like "assets/burger.glb" work correctly after build
-  publicDir: '.',
+  // publicDir: 'public' ensures the public/assets/ folder is copied into dist/assets/
+  publicDir: 'public',
   build: {
     outDir: 'dist',
     rollupOptions: {
