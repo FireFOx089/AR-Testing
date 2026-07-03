@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Studio - Interactive 3D Models</title>
+
+    <!-- Google Fonts for premium typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-gradient: radial-gradient(circle at center, #1b1b22 0%, #0d0d11 100%);
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.4);
+            --accent: #a855f7;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --glass-bg: rgba(22, 22, 29, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-glow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Main app layout */
+        .app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        /* 3D Viewer Container */
+        .viewer-container {
+            flex: 1;
+            height: 100%;
+            position: relative;
+        }
+
+        model-viewer {
+            width: 100%;
+            height: 100%;
+            --poster-color: transparent;
+        }
+
+        /* Header Style */
+        header {
+            position: absolute;
+            top: 24px;
+            left: 24px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 10px 20px;
+            border-radius: 50px;
+            backdrop-filter: blur(12px);
+            box-shadow: var(--glass-glow);
+            animation: fadeInDown 0.8s ease;
+        }
+
+        .logo-dot {
+            width: 12px;
+            height: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--primary-glow);
+            animation: pulse 2s infinite;
+        }
+
+        header h1 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            background: linear-gradient(135deg, #ffffff 50%, #c084fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header span {
+            font-size: 0.75rem;
+            background: rgba(99, 102, 241, 0.2);
+            color: #818cf8;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 600;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        /* Floating Dashboard Panel (Desktop: Sidebar, Mobile: Bottom Sheet) */
+        .dashboard {
+            position: absolute;
+            right: 24px;
+            top: 24px;
+            bottom: 24px;
+            width: 380px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 32px;
+            backdrop-filter: blur(16px);
+            box-shadow: var(--glass-glow);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            animation: fadeInRight 0.8s ease;
+        }
+
+        .info-section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .category-badge {
+            font-size: 0.8rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+        }
+
+        .model-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 8px;
+        }
+
+        .model-desc {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            font-weight: 300;
+        }
+
+        /* Model Switcher controls */
+        .switcher-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-top: 24px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .switcher-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-tab {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-tab:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-tab.active {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%);
+            border-color: var(--primary);
+            color: var(--text-main);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+        }
+
+        /* Instructions overlay */
+        .interaction-hint {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 24px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.02);
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .interaction-hint svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--primary);
+        }
+
+        /* Desktop QR Code block */
+        .qr-section {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            margin-top: auto;
+        }
+
+        .qr-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .qr-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            max-width: 200px;
+            line-height: 1.4;
+        }
+
+        .qr-code-wrapper {
+            background: #13131a;
+            padding: 10px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 140px;
+            height: 140px;
+        }
+
+        .qr-code-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* Slotted AR Button */
+        #ar-button {
+            position: absolute;
+            bottom: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 20px var(--primary-glow), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: fadeInUp 0.8s ease, pulse-glow 3s infinite;
+        }
+
+        #ar-button:hover {
+            transform: translateX(-50%) translateY(-2px);
+            box-shadow: 0 8px 25px var(--primary-glow), 0 0 15px var(--primary);
+        }
+
+        #ar-button:active {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .ar-icon {
+            width: 22px;
+            height: 22px;
+        }
+
+        /* Model Loading Progress Bar */
+        .progress-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            z-index: 15;
+            transition: opacity 0.3s;
+        }
+
+        .progress-bar.hide {
+            opacity: 0;
+        }
+
+        .update-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            box-shadow: 0 0 8px var(--primary);
+            transition: width 0.3s;
+        }
+
+        /* Loading Spinner */
+        .loading-spinner-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            z-index: 5;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 1s linear infinite;
+        }
+
+        .loading-text {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        /* Animations */
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 0.6;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.15);
+            }
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                box-shadow: 0 4px 20px var(--primary-glow);
+            }
+
+            50% {
+                box-shadow: 0 4px 30px rgba(99, 102, 241, 0.8), 0 0 15px var(--accent);
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        @keyframes fadeInRight {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1024px) {
+            .dashboard {
+                width: 320px;
+                padding: 24px;
+            }
+
+            .model-title {
+                font-size: 1.8rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                overflow: hidden;
+            }
+
+            .app-container {
+                flex-direction: column;
+            }
+
+            header {
+                top: 16px;
+                left: 16px;
+                padding: 8px 16px;
+            }
+
+            /* Floating bottom sheet on mobile */
+            .dashboard {
+                position: absolute;
+                bottom: 16px;
+                left: 16px;
+                right: 16px;
+                top: auto;
+                width: auto;
+                height: auto;
+                padding: 20px;
+                border-radius: 20px;
+                gap: 16px;
+                animation: fadeInUpMobile 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+
+            @keyframes fadeInUpMobile {
+                from {
+                    opacity: 0;
+                    transform: translateY(50px);
+                }
+
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            .model-title {
+                font-size: 1.5rem;
+            }
+
+            .model-desc {
+                font-size: 0.85rem;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }
+
+            .switcher-label {
+                margin-top: 12px;
+                margin-bottom: 8px;
+            }
+
+            /* Hide desktop QR code on mobile */
+            .qr-section {
+                display: none;
+            }
+
+            /* Place custom AR button floating at top-right of screen on mobile */
+            #ar-button {
+                bottom: auto;
+                top: 16px;
+                right: 16px;
+                left: auto;
+                transform: none;
+                padding: 8px 18px;
+                font-size: 0.9rem;
+            }
+
+            #ar-button:hover {
+                transform: translateY(-2px);
+            }
+
+            #ar-button:active {
+                transform: translateY(0);
+            }
+
+            .interaction-hint {
+                display: none;
+                /* Hide interaction hint on mobile to save screen real estate */
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-container">
+        <!-- Header/Branding -->
+        <header>
+            <div class="logo-dot"></div>
+            <h1>AR Studio</h1>
+            <span>v2.0</span>
+        </header>
+
+        <!-- 3D Model Viewer container -->
+        <div class="viewer-container">
+            <!-- Loading Spinner (Shown before model-viewer loads) -->
+            <div class="loading-spinner-container" id="spinner-container">
+                <div class="spinner"></div>
+                <div class="loading-text">LOADING ENVIRONMENT...</div>
+            </div>
+
+            <model-viewer id="viewer" src="assets/burger.glb" ios-src="assets/burger.usdz" ar
+                ar-modes="webxr scene-viewer quick-look" camera-controls autoplay auto-rotate interaction-prompt="auto"
+                shadow-intensity="1.5" shadow-softness="0.8" exposure="1.0" environment-image="neutral"
+                touch-action="pan-y" alt="AR 3D Model">
+
+                <!-- Custom AR Activation Button (Slotted) -->
+                <button slot="ar-button" id="ar-button">
+                    <svg class="ar-icon" fill="currentColor" viewBox="0 0 24 24">
+                        <path
+                            d="M19 6h-3V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v2H5c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-9-2h4v2h-4V4zm9 14H5V8h14v10zm-7-9c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 8c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z" />
+                    </svg>
+                    <span>Activate AR</span>
+                </button>
+
+                <!-- Loading Progress Bar -->
+                <div slot="progress-bar" class="progress-bar" id="progress-bar">
+                    <div class="update-bar" id="update-bar"></div>
+                </div>
+            </model-viewer>
+        </div>
+
+        <!-- Right Sidebar / Floating Dashboard Controls -->
+        <div class="dashboard">
+            <div class="info-section">
+                <span class="category-badge" id="model-category">Food</span>
+                <h2 class="model-title" id="model-title">Delicious Burger</h2>
+                <p class="model-desc" id="model-desc">
+                    A mouth-watering 3D cheeseburger with sesame bun, cheese, lettuce, and patty.
+                </p>
+
+                <div class="switcher-label">Select Model</div>
+                <div class="switcher-buttons">
+                    <button class="btn-tab active" onclick="switchModel('burger')">
+                        🍔 Burger
+                    </button>
+                    <button class="btn-tab" onclick="switchModel('f1')">
+                        🚙 Explorer SUV
+                    </button>
+                </div>
+
+                <div class="interaction-hint">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M12 16v-4"></path>
+                        <path d="M12 8h.01"></path>
+                    </svg>
+                    <span>Drag to rotate • Pinch to zoom</span>
+                </div>
+            </div>
+
+            <!-- Desktop QR Code section -->
+            <div class="qr-section" id="qr-section">
+                <div class="qr-title">Try it in your space</div>
+                <div class="qr-code-wrapper">
+                    <img id="qr-image" src="" alt="QR Code to test on Mobile">
+                </div>
+                <div class="qr-subtitle">Scan this QR code with your iOS or Android camera to view in Augmented Reality!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- model-viewer JS library -->
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+
+    <script>
+        // Configuration details for models
+        const models = {
+            burger: {
+                name: "Delicious Burger",
+                category: "Food",
+                glb: "assets/burger.glb",
+                usdz: "assets/burger.usdz",
+                description: "A mouth-watering 3D cheeseburger with sesame bun, cheese, lettuce, tomato slices, and a perfectly cooked patty."
+            },
+            f1: {
+                name: "Explorer SUV",
+                category: "Vehicles",
+                glb: "assets/pizza.glb",
+                usdz: "", // Let model-viewer dynamically generate USDZ if on iOS
+                description: "A rugged, high-detail orange off-road SUV truck equipped with adventure gear, rooftop tent, and heavy-duty wheels."
+            }
+        };
+
+        const viewer = document.getElementById("viewer");
+        const titleEl = document.getElementById("model-title");
+        const descEl = document.getElementById("model-desc");
+        const catEl = document.getElementById("model-category");
+        const progressBar = document.getElementById("progress-bar");
+        const updateBar = document.getElementById("update-bar");
+        const spinnerContainer = document.getElementById("spinner-container");
+
+        // Dynamic QR code generation based on current window location
+        function generateQRCode() {
+            const qrImage = document.getElementById("qr-image");
+            if (qrImage) {
+                const currentURL = window.location.href;
+                // Generate QR code targeting current URL using public api
+                qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(currentURL)}&color=ffffff&bgcolor=13131a&qzone=2`;
+            }
+        }
+
+        // Switch model functionality
+        window.switchModel = function (modelKey) {
+            if (!models[modelKey]) return;
+
+            // Update active class on buttons
+            const buttons = document.querySelectorAll(".btn-tab");
+            buttons.forEach(btn => {
+                if (btn.innerText.toLowerCase().includes(modelKey === 'burger' ? 'burger' : 'f1')) {
+                    btn.classList.add("active");
+                } else {
+                    btn.classList.remove("active");
+                }
+            });
+
+            // Set loader spinner active
+            spinnerContainer.style.opacity = "1";
+
+            // Load target model files
+            const modelData = models[modelKey];
+            viewer.src = modelData.glb;
+
+            if (modelData.usdz) {
+                viewer.setAttribute("ios-src", modelData.usdz);
+            } else {
+                viewer.removeAttribute("ios-src"); // Triggers auto-generation on iOS Quick Look
+            }
+
+            // Update UI Text details
+            titleEl.innerText = modelData.name;
+            descEl.innerText = modelData.description;
+            catEl.innerText = modelData.category;
+
+            // Update URL query param quietly (without reload)
+            const newUrl = new URL(window.location.href);
+            newUrl.searchParams.set('model', modelKey);
+            window.history.pushState({ path: newUrl.href }, '', newUrl.href);
+
+            // Update QR code to point to the correct model URL
+            generateQRCode();
+        };
+
+        // Monitor model loading progress
+        viewer.addEventListener('progress', (event) => {
+            const progress = event.detail.totalProgress * 100;
+            updateBar.style.width = `${progress}%`;
+            if (progress === 100) {
+                setTimeout(() => {
+                    progressBar.classList.add("hide");
+                    spinnerContainer.style.opacity = "0";
+                }, 300);
+            } else {
+                progressBar.classList.remove("hide");
+            }
+        });
+
+        // Hide loader when completely ready
+        viewer.addEventListener('load', () => {
+            spinnerContainer.style.opacity = "0";
+            progressBar.classList.add("hide");
+        });
+
+        // On page load, initialize QR code and check query params
+        window.addEventListener('load', () => {
+            generateQRCode();
+
+            // Check if there is an active model in query parameter
+            const params = new URLSearchParams(window.location.search);
+            const urlModel = params.get("model");
+            if (urlModel && models[urlModel]) {
+                switchModel(urlModel);
+            }
+        });
+    </script>
+
+</body>
+
+</html>
