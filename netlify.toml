@@ -3,13 +3,13 @@
   publish = "dist"
 
 [[headers]]
-  for = "/*.glb"
+  for = "/assets/**/*.glb"
   [headers.values]
     Content-Type = "model/gltf-binary"
     Access-Control-Allow-Origin = "*"
 
 [[headers]]
-  for = "/*.usdz"
+  for = "/assets/**/*.usdz"
   [headers.values]
     Content-Type = "model/vnd.usdz+zip"
     Access-Control-Allow-Origin = "*"
@@ -19,3 +19,4 @@
   [headers.values]
     X-Frame-Options = "SAMEORIGIN"
     X-Content-Type-Options = "nosniff"
+
