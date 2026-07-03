@@ -266,13 +266,8 @@
             object-fit: contain;
         }
 
-        /* Slotted AR Button */
+        /* Slotted AR Button — must NOT use position:absolute as model-viewer slots manage placement */
         #ar-button {
-            position: absolute;
-            bottom: 32px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 10;
             background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
             color: white;
             border: none;
@@ -286,16 +281,19 @@
             align-items: center;
             gap: 10px;
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            animation: fadeInUp 0.8s ease, pulse-glow 3s infinite;
+            animation: pulse-glow 3s infinite;
+            /* Slotted positioning — model-viewer places this at the bottom center automatically */
+            position: relative;
+            margin: 0 auto 32px auto;
         }
 
         #ar-button:hover {
-            transform: translateX(-50%) translateY(-2px);
+            transform: translateY(-2px);
             box-shadow: 0 8px 25px var(--primary-glow), 0 0 15px var(--primary);
         }
 
         #ar-button:active {
-            transform: translateX(-50%) translateY(0);
+            transform: translateY(0);
         }
 
         .ar-icon {
@@ -503,23 +501,11 @@
                 display: none;
             }
 
-            /* Place custom AR button floating at top-right of screen on mobile */
+            /* Smaller AR button on mobile */
             #ar-button {
-                bottom: auto;
-                top: 16px;
-                right: 16px;
-                left: auto;
-                transform: none;
-                padding: 8px 18px;
+                padding: 10px 20px;
                 font-size: 0.9rem;
-            }
-
-            #ar-button:hover {
-                transform: translateY(-2px);
-            }
-
-            #ar-button:active {
-                transform: translateY(0);
+                margin-bottom: 16px;
             }
 
             .interaction-hint {
@@ -580,10 +566,10 @@
 
                 <div class="switcher-label">Select Model</div>
                 <div class="switcher-buttons">
-                    <button class="btn-tab active" onclick="switchModel('burger')">
+                    <button class="btn-tab active" data-model="burger" onclick="switchModel('burger')">
                         🍔 Burger
                     </button>
-                    <button class="btn-tab" onclick="switchModel('f1')">
+                    <button class="btn-tab" data-model="f1" onclick="switchModel('f1')">
                         🚙 Explorer SUV
                     </button>
                 </div>
@@ -627,7 +613,7 @@
             f1: {
                 name: "Explorer SUV",
                 category: "Vehicles",
-                glb: "assets/pizza.glb",
+                glb: "assets/f1.glb",
                 usdz: "", // Let model-viewer dynamically generate USDZ if on iOS
                 description: "A rugged, high-detail orange off-road SUV truck equipped with adventure gear, rooftop tent, and heavy-duty wheels."
             }
@@ -655,10 +641,10 @@
         window.switchModel = function (modelKey) {
             if (!models[modelKey]) return;
 
-            // Update active class on buttons
+            // Update active class on buttons using data-model attribute (reliable)
             const buttons = document.querySelectorAll(".btn-tab");
             buttons.forEach(btn => {
-                if (btn.innerText.toLowerCase().includes(modelKey === 'burger' ? 'burger' : 'f1')) {
+                if (btn.dataset.model === modelKey) {
                     btn.classList.add("active");
                 } else {
                     btn.classList.remove("active");
